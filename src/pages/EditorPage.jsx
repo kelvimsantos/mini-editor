@@ -2,7 +2,10 @@ import { EditorCanvas } from '../editor/components/EditorCanvas';
 import { ObjectList } from '../editor/components/ObjectList';
 import { PropertiesPanel } from '../editor/components/PropertiesPanel';
 import { TerrainTools } from '../editor/components/TerrainTools';
-import { Toolbar } from '../editor/components/Toolbar'; // importe a Toolbar
+import { TexturePanel } from '../editor/components/TexturePanel';
+import { PaintTools } from '../editor/components/PaintTools';
+import { GrassPanel } from '../editor/components/GrassPanel'; // NOVO
+import { Toolbar } from '../editor/components/Toolbar';
 import useEditorStore from '../hooks/useEditorStore';
 import { useRef } from 'react';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
@@ -16,6 +19,7 @@ export const EditorPage = () => {
 
   const exportProject = useEditorStore(state => state.exportProject);
   const importProject = useEditorStore(state => state.importProject);
+  const exportObjectsOnly = useEditorStore(state => state.exportObjectsOnly);
 
   const fileInputRef = useRef();
   const projectFileInputRef = useRef();
@@ -29,20 +33,16 @@ export const EditorPage = () => {
     '/models/rock-low1.glb',
   ];
 
-
   const handleExportObjectsOnly = () => {
-  const json = exportObjectsOnly();
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'objects.json';
-  a.click();
-  URL.revokeObjectURL(url);
-};
-
-
-
+    const json = exportObjectsOnly();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'objects.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleExportGameJSON = () => {
     const json = exportScene();
@@ -114,12 +114,11 @@ export const EditorPage = () => {
     <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
       <EditorCanvas />
       <ObjectList />
-      <Toolbar /> {/* Barra de ferramentas principal */}
+      <Toolbar />
 
-      {/* Container flex para os painéis do lado direito */}
       <div style={{
         position: 'absolute',
-        top: 60, // mais abaixo para não sobrepor a toolbar
+        top: 60,
         right: 10,
         display: 'flex',
         flexDirection: 'column',
@@ -129,7 +128,6 @@ export const EditorPage = () => {
         overflowY: 'auto',
         pointerEvents: 'auto',
       }}>
-        {/* Painel de adicionar objetos - condicional */}
         {ui.showObjectsPanel && (
           <div style={{
             background: 'rgba(30,30,30,0.95)',
@@ -162,7 +160,6 @@ export const EditorPage = () => {
           </div>
         )}
 
-        {/* Painel de Projeto - condicional */}
         {ui.showProjectPanel && (
           <div style={{
             background: 'rgba(30,30,30,0.95)',
@@ -212,7 +209,6 @@ export const EditorPage = () => {
           </div>
         )}
 
-        {/* Painel de Exportação - condicional */}
         {ui.showExportPanel && (
           <div style={{
             background: 'rgba(30,30,30,0.95)',
@@ -254,22 +250,21 @@ export const EditorPage = () => {
               📦 Cena (JSON)
             </button>
 
-       
-          <button
-            onClick={handleExportObjectsOnly}
-            style={{
-              width: '100%',
-              marginBottom: '5px',
-              padding: '8px',
-              background: '#6f42c1', // roxo
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
-            }}
-          >
-            📦 Apenas Objetos (JSON)
-          </button>
+            <button
+              onClick={handleExportObjectsOnly}
+              style={{
+                width: '100%',
+                marginBottom: '5px',
+                padding: '8px',
+                background: '#6f42c1',
+                color: 'white',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer',
+              }}
+            >
+              📦 Apenas Objetos (JSON)
+            </button>
 
             <h4 style={{ margin: '10px 0 5px', fontSize: '14px' }}>Importar (legado)</h4>
             <button
@@ -296,11 +291,16 @@ export const EditorPage = () => {
           </div>
         )}
 
-        {/* Painel de propriedades dos objetos - condicional */}
         {ui.showPropertiesPanel && <PropertiesPanel />}
 
-        {/* Painel de ferramentas do terreno - condicional */}
-        {ui.showTerrainTools && <TerrainTools />}
+        {ui.showTerrainTools && (
+          <>
+            <TerrainTools />
+            <TexturePanel />
+            <PaintTools />
+            <GrassPanel />
+          </>
+        )}
       </div>
     </div>
   );

@@ -50,7 +50,7 @@ export const EditorCanvas = () => {
 
   return (
     <Canvas camera={{ position: [5, 5, 5], fov: 60 }} style={{ background: '#111' }}>
-      <ambientLight intensity={0.5} />
+      <ambientLight intensity={1} />
       <directionalLight position={[5, 10, 5]} intensity={1} />
       <Grid
         args={[20, 20]}

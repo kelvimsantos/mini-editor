@@ -18,12 +18,29 @@ const useEditorStore = create((set, get) => ({
     size: 20,
     resolution: 64,
     heightmap: [],
-    textures: { grass: '/textures/grass.jpg', rock: '/textures/rock.jpg', sand: '/textures/sand.jpg' },
-    splatMap: null,
+    textures: [
+      { id: 'grass', name: 'Grama', url: '/textures/grass.jpg', color: '#3a9e3a' },
+      { id: 'rock', name: 'Rocha', url: '/textures/rock.jpg', color: '#6b6b6b' },
+      { id: 'sand', name: 'Areia', url: '/textures/sand.jpg', color: '#dbb87c' },
+    ],
+    showGrass: false,
+    grassDensity: 30000,
+    grassWidth: 0.12,
+    grassHeight: 1.0,
+    windStrength: 0.3,
+    windSpeed: 0.5,
   },
   terrainMeshRef: null,
 
-  brush: { enabled: false, strength: 0.1, radius: 2, sign: 1 },
+  brush: {
+    enabled: false,
+    strength: 0.1,
+    radius: 2,
+    sign: 1,
+    mode: 'height',   // 'height', 'color', 'stamp'
+    color: '#3a9e3a',
+    textureId: 'grass',
+  },
 
   setUIVisible: (panel, visible) => set((state) => ({
     ui: { ...state.ui, [panel]: visible }
@@ -36,6 +53,14 @@ const useEditorStore = create((set, get) => ({
   setTerrain: (updates) => set((state) => ({ terrain: { ...state.terrain, ...updates } })),
   setBrush: (updates) => set((state) => ({ brush: { ...state.brush, ...updates } })),
   setTerrainMeshRef: (ref) => set({ terrainMeshRef: ref }),
+
+  addTexture: (texture) => set((state) => ({
+    terrain: { ...state.terrain, textures: [...state.terrain.textures, texture] }
+  })),
+
+  removeTexture: (id) => set((state) => ({
+    terrain: { ...state.terrain, textures: state.terrain.textures.filter(t => t.id !== id) }
+  })),
 
   addObject: (modelPath) => set((state) => ({
     objects: [...state.objects, {
@@ -60,7 +85,6 @@ const useEditorStore = create((set, get) => ({
   duplicateObject: (id) => set((state) => {
     const original = state.objects.find(obj => obj.id === id);
     if (!original) return state;
-    
     const newObject = {
       ...original,
       id: uuidv4(),
@@ -71,59 +95,40 @@ const useEditorStore = create((set, get) => ({
         original.position[2] + 0.5,
       ],
     };
-    
     return { objects: [...state.objects, newObject] };
   }),
 
   setSelectedObjectId: (id) => set({ selectedObjectId: id }),
   setTransformMode: (mode) => set({ transformMode: mode }),
 
-  // ✅ Exportar projeto completo (terreno + objetos)
   exportProject: () => {
     const state = get();
-    return JSON.stringify({
-      terrain: state.terrain,
-      objects: state.objects,
-    }, null, 2);
+    return JSON.stringify({ terrain: state.terrain, objects: state.objects }, null, 2);
   },
 
-  // ✅ Exportar cena para o jogo (objetos + terrainParams)
   exportScene: () => {
     const state = get();
-    return JSON.stringify({
-      objects: state.objects,
-      terrainParams: state.terrain,
-    }, null, 2);
+    return JSON.stringify({ objects: state.objects, terrainParams: state.terrain }, null, 2);
   },
 
-  // ✅ NOVO: Exportar APENAS objetos (sem terrainParams)
   exportObjectsOnly: () => {
     const state = get();
-    return JSON.stringify({
-      objects: state.objects,  // ← SOMENTE OBJETOS!
-    }, null, 2);
+    return JSON.stringify({ objects: state.objects }, null, 2);
   },
 
-  // Importar cena (apenas objetos)
   importScene: (json) => {
     try {
       const data = JSON.parse(json);
-      set({
-        objects: data.objects || [],
-      });
+      set({ objects: data.objects || [] });
     } catch (err) {
       alert('Arquivo inválido');
     }
   },
 
-  // Importar projeto completo
   importProject: (json) => {
     try {
       const data = JSON.parse(json);
-      set({
-        terrain: data.terrain || { size: 20, resolution: 64 },
-        objects: data.objects || [],
-      });
+      set({ terrain: data.terrain || { size: 20, resolution: 64 }, objects: data.objects || [] });
     } catch (err) {
       alert('Arquivo de projeto inválido');
     }
